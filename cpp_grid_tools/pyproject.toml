@@ -1,0 +1,11 @@
+[build-system]
+requires = ["scikit-build-core>=0.8", "pybind11>=2.12"]   
+build-backend = "scikit_build_core.build" # lets pip drive CMake
+
+[project]
+name = "cpp_grid_tools"                                   
+version = "0.1.0"
+dependencies = ["numpy", "scipy"] # needed at runtime for arrays
+
+[tool.scikit-build]
+wheel.packages = ["python/grid_tools"] # the python packge folder along with the compiled module
