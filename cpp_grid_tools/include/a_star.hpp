@@ -10,11 +10,11 @@
 class A_Star {
   public:
 
-    std::vector<int> searchAStar(const std::vector<int8_t>& grid, int start_idx, int goal_idx, int grid_width, int grid_height);
+    std::vector<int> searchAStar(const int8_t* grid, int start_idx, int goal_idx, int grid_width, int grid_height);
 
   private:
     double calcHeuristic(int idx, int goal_idx, int grid_width);
-    std::vector<int> getNeighbours(int idx, const std::vector<int8_t>& grid, int grid_width, int grid_height);
+    std::vector<int> getNeighbours(int idx, const int8_t* grid, int grid_width, int grid_height);
     std::vector<int> reconstructPath(int goal_idx, std::unordered_map<int,int>& came_from);
 };
 

@@ -19,11 +19,8 @@ PYBIND11_MODULE(_cpp_grid_tools, m) {      // creates the Python module from C++
         int num_cells = grid_width * grid_height;
         if (start_idx < 0 || start_idx >= num_cells || goal_idx < 0 || goal_idx >= num_cells) return std::vector<int>{};
 
-        // copy into a std::vector, because searchAStar takes a const std::vector<int8_t>&
-        std::vector<int8_t> grid_vec(grid.data(), grid.data() + grid.size());
-
         A_Star planner;                              // the class has no state, so a fresh one per call is fine
-        return planner.searchAStar(grid_vec, start_idx, goal_idx, grid_width, grid_height);   // converted to a Python list on return
+        return planner.searchAStar(grid.data(), start_idx, goal_idx, grid_width, grid_height);   // converted to a Python list on return
     }, py::arg("grid"), py::arg("start_idx"), py::arg("goal_idx"));   // lets Python call it with names
 
     // python function call: senseCells()
@@ -44,6 +41,6 @@ PYBIND11_MODULE(_cpp_grid_tools, m) {      // creates the Python module from C++
             throw std::invalid_argument("range must be >= 0");
 
         return senseRadius(true_grid.data(), belief_grid.mutable_data(), start_c, start_r, grid_width, grid_height, range);
-    }, py::arg("true_grid"), py::arg("belief_grid"), py::arg("start_r"), py::arg("start_c"), py::arg("range"));
+    }, py::arg("true_grid"), py::arg("belief_grid").noconvert(), py::arg("start_r"), py::arg("start_c"), py::arg("range"));
 
 }
