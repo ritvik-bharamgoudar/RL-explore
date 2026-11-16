@@ -1,4 +1,4 @@
-#include "a_star_plan.hpp"
+#include "a_star.hpp"
 #include <vector>
 #include <cmath>
 #include <queue>
@@ -8,22 +8,23 @@
 
 
 
-double A_star_plan::calcHeuristic(int idx, int goal_idx, int grid_width) {
+double A_Star::calcHeuristic(int idx, int goal_idx, int grid_width) {
 // convert both indices back into (x,y) grid coordinate
 int x1 = idx % grid_width;
 int y1 = idx / grid_width;
 int x2 = goal_idx % grid_width;
 int y2 = goal_idx / grid_width;
 
-double dx = x1 - x2;
-double dy = y1 - y2;
+double dx = std::abs(x1 - x2);
+double dy = std::abs(y1 - y2);
 
-// euclidean distance - can move diagon alley
-return std::sqrt(dx * dx + dy * dy);
+// octile distance - straight = 1, diagnonal = sqrt(2)
+// better than euclidean as doesnt under estimate distance
+return (dx+dy) + (std::sqrt(2.0) - 2.0) * std::min(dx,dy);
 }
 
 // for a given cell, return valid neighbours to add to search
-std::vector<int> A_star_plan::getNeighbours(int idx, const std::vector<int8_t>& grid, int grid_width, int grid_height) {
+std::vector<int> A_Star::getNeighbours(int idx, const int8_t* grid, int grid_width, int grid_height) {
     std::vector<int> neighbors;
 
     // convert index to x (col), y(row)
@@ -55,7 +56,7 @@ std::vector<int> A_star_plan::getNeighbours(int idx, const std::vector<int8_t>& 
 }
 
 // hashmap stores the previous cell of each step - trace back to start
-std::vector<int> A_star_plan::reconstructPath(int goal_idx, std::unordered_map<int,int>& came_from) {
+std::vector<int> A_Star::reconstructPath(int goal_idx, std::unordered_map<int,int>& came_from) {
     std::vector<int> path;
     int current = goal_idx;
     path.push_back(current);
@@ -71,7 +72,7 @@ std::vector<int> A_star_plan::reconstructPath(int goal_idx, std::unordered_map<i
 }
 
 // returns a path: list of grid cells from start to finish 
-std::vector<int> A_star_plan::searchAStar(const std::vector<int8_t>& grid, int start_idx, int goal_idx, int grid_width, int grid_height) {
+std::vector<int> A_Star::searchAStar(const int8_t* grid, int start_idx, int goal_idx, int grid_width, int grid_height) {
 
     // open_set: a min-heap of (f_score, index) pairs - compared on f_score so top gives min f_score
     std::priority_queue<std::pair<double,int>, std::vector<std::pair<double,int>>, std::greater<>> open_set;
