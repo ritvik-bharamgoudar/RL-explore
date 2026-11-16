@@ -1,5 +1,5 @@
 import numpy as np
-from grid_tools.a_star_plan import planPath
+from grid_tools.a_star import planPath
 import matplotlib.pyplot as plt
 
 grid = np.zeros((100, 100), dtype=np.int8)   # 0 = free, 1 = wall

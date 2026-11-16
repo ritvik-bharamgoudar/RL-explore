@@ -2,7 +2,7 @@
 #include <pybind11/numpy.h>     
 #include <pybind11/stl.h>        // lets a returned std::vector<int> become a Python list
 #include <stdexcept>             
-#include "a_star_plan.hpp"           
+#include "a_star.hpp"           
 
 namespace py = pybind11;
 
@@ -21,7 +21,7 @@ PYBIND11_MODULE(_cpp_grid_tools, m) {      // creates the Python module from C++
         // copy into a std::vector, because searchAStar takes a const std::vector<int8_t>&
         std::vector<int8_t> grid_vec(grid.data(), grid.data() + grid.size());
 
-        A_star_plan planner;                              // the class has no state, so a fresh one per call is fine
+        A_Star planner;                              // the class has no state, so a fresh one per call is fine
         return planner.searchAStar(grid_vec, start_idx, goal_idx, grid_width, grid_height);   // converted to a Python list on return
     }, py::arg("grid"), py::arg("start_idx"), py::arg("goal_idx"));   // lets Python call it with names
 }
