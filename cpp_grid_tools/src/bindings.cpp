@@ -24,4 +24,6 @@ PYBIND11_MODULE(_cpp_grid_tools, m) {      // creates the Python module from C++
         A_Star planner;                              // the class has no state, so a fresh one per call is fine
         return planner.searchAStar(grid_vec, start_idx, goal_idx, grid_width, grid_height);   // converted to a Python list on return
     }, py::arg("grid"), py::arg("start_idx"), py::arg("goal_idx"));   // lets Python call it with names
+
+    m.def("sense", [](py::array_t<int8_t, py::array:cstyle> true_grid, py::array_t<int8_t, py::array:cstyle> belief_grid, int start_idx, int range))
 }

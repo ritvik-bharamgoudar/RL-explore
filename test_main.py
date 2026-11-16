@@ -10,14 +10,14 @@ for col in range(5, 100, 10):
     for row in range(0, 100, 20):
         grid[row:row + 5, col] = 0
 
-start = (12, 5)      # (col, row)
+start = (5, 12)      # (row, col)
 goal = (90, 78)
 
 path = planPath(grid, start, goal)
 print("path length:", len(path))
 
 plt.imshow(grid, cmap="gray")
-plt.plot(path[:, 0], path[:, 1], "r-")
-plt.scatter(start[0], start[1], color="green")
-plt.scatter(goal[0], goal[1], color="blue")
+plt.plot(path[:, 1], path[:, 0], "r-")
+plt.scatter(start[1], start[0], color="green")
+plt.scatter(goal[1], goal[0], color="blue")
 plt.show()
