@@ -7,6 +7,7 @@ find_package(pybind11 CONFIG REQUIRED)
 pybind11_add_module(_cpp_grid_tools 
                     src/a_star.cpp 
                     src/bindings.cpp
+                    src/sense_cells.cpp
                     )
 target_include_directories(_cpp_grid_tools PRIVATE include)         
 install(TARGETS _cpp_grid_tools LIBRARY DESTINATION grid_tools) 
