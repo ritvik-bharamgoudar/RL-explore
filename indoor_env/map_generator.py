@@ -14,6 +14,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import ndimage
 
+UNKNOWN = -1
 FREE = 0
 WALL = 1
 

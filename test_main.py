@@ -2,22 +2,26 @@ import numpy as np
 from grid_tools.a_star_plan import planPath
 import matplotlib.pyplot as plt
 
-grid = np.zeros((100, 100), dtype=np.int8)   # 0 = free, 1 = wall
+from indoor_env import generate_indoor_map, FREE
 
-# a wall every 10 columns, with a 5-cell gap every 20 rows
-for col in range(5, 100, 10):
-    grid[:, col] = 1
-    for row in range(0, 100, 20):
-        grid[row:row + 5, col] = 0
+rng = np.random.default_rng(0)   # change the seed for a different map
 
-start = (12, 5)      # (col, row)
-goal = (90, 78)
+grid = generate_indoor_map((100, 100), connection="mixed", rng=rng)
+
+# pick two random free cells as start and goal
+free = np.argwhere(grid == FREE)
+start_row, start_col = free[rng.integers(len(free))]
+goal_row, goal_col = free[rng.integers(len(free))]
+start = (start_col, start_row)
+goal = (goal_col, goal_row)
 
 path = planPath(grid, start, goal)
 print("path length:", len(path))
 
-plt.imshow(grid, cmap="gray")
+plt.imshow(grid, cmap="gray_r")
 plt.plot(path[:, 0], path[:, 1], "r-")
-plt.scatter(start[0], start[1], color="green")
-plt.scatter(goal[0], goal[1], color="blue")
+plt.scatter(start[0], start[1], color="green", label="start")
+plt.scatter(goal[0], goal[1], color="blue", label="goal")
+plt.legend(loc="upper right")
+plt.title("Generated indoor environment")
 plt.show()
