@@ -66,11 +66,14 @@ int markLine(const int8_t* true_grid, int8_t* belief_grid, int x0, int y0, int x
             // break if out of range distance
             if ((col-x0)*(col-x0)+(row-y0)*(row-y0) > max_dist) break;
 
-            if (belief_grid[grid_idx] == -1) // only update and count it if unknown cell
+            if (belief_grid[grid_idx] == -1) // only update and count it if unknown cell and free
+            {
+                belief_grid[grid_idx] = true_grid[grid_idx];
+                if (belief_grid[grid_idx] == 0)
                 {
-                    belief_grid[grid_idx] = true_grid[grid_idx];
                     cells_found ++;
                 }
+            }
             if (true_grid[grid_idx] == 1) break; // stop stepping if obstacle cell
 
 
@@ -102,22 +105,26 @@ int markLine(const int8_t* true_grid, int8_t* belief_grid, int x0, int y0, int x
             
             // only update and count it if unknown cell
             if (belief_grid[grid_idx] == -1)
+            {
+                belief_grid[grid_idx] = true_grid[grid_idx];
+                if (belief_grid[grid_idx] == 0)
                 {
-                    belief_grid[grid_idx] = true_grid[grid_idx];
                     cells_found ++;
                 }
+            }
 
             // stop stepping if obstacle cell
             if (true_grid[grid_idx] == 1) break; 
 
             if (i == dy) break;
 
-            row += step_y;
-            stepping_cost += dx;
-            if (stepping_cost >= dy) 
+            row += step_y;             // dominant axis always advances
+            stepping_cost += dx;       // accumulate the minor delta
+
+            if (stepping_cost >= dy)   // full circle completed
             {
-                col += step_x;
-                stepping_cost -= dy;
+                col += step_x;         // minor hand advances once
+                stepping_cost -= dy;   // subtract the dominant delta, keep the remainder
             }
         }
     }
