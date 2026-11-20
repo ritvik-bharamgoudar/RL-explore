@@ -5,12 +5,13 @@
 #include <unordered_map>
 #include <array>
 #include <cstdint>
+#include <utility>
 
 
 class A_Star {
   public:
 
-    std::vector<int> searchAStar(const int8_t* grid, int start_idx, int goal_idx, int grid_width, int grid_height);
+    std::pair<std::vector<int>, double> searchAStar(const int8_t* grid, int start_idx, int goal_idx, int grid_width, int grid_height);
 
   private:
     double calcHeuristic(int idx, int goal_idx, int grid_width);

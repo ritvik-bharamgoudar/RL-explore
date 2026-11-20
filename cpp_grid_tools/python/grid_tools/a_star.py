@@ -11,15 +11,15 @@ def planPath(grid, start, goal):
 
     for row, col in ((start_r, start_c), (goal_r, goal_c)):       # both cells must be on the grid before indexing
         if not (0 <= col < grid_width and 0 <= row < grid_height):
-            return np.empty((0, 2), dtype=int)                           # off grid - no path
+            return np.empty((0, 2), dtype=int), float("inf")        # off grid - no path and infinite cost
         
     start_idx = cellToIndex(start_r, start_c, grid_width)     # cell -> flat index
     goal_idx = cellToIndex(goal_r, goal_c, grid_width)
-    indices = searchAStar(grid, start_idx, goal_idx)          # call into C++
+    indices, cost = searchAStar(grid, start_idx, goal_idx)          # call into C++
 
     if len(indices) == 0:                                     # search found nothing
-        return np.empty((0, 2), dtype=int)
+        return np.empty((0, 2), dtype=int), float("inf")
     
     cells = indicesToCells(indices, grid_width)               # flat indices -> rows,cols
 
-    return cells
+    return cells, cost

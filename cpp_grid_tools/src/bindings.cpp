@@ -3,12 +3,13 @@
 #include <pybind11/stl.h>        // lets a returned std::vector<int> become a Python list
 #include <stdexcept>             
 #include "a_star.hpp"     
-#include "sense_cells.hpp"      
+#include "sense_cells.hpp"
+#include <limits>      
 
 namespace py = pybind11;
 
 PYBIND11_MODULE(_cpp_grid_tools, m) {      // creates the Python module from C++ functions
-    m.def("searchAStar", [](py::array_t<int8_t, py::array::c_style> grid, int start_idx, int goal_idx) {
+    m.def("searchAStar", [](py::array_t<int8_t, py::array::c_style> grid, int start_idx, int goal_idx) -> std::pair<std::vector<int>, double> {
         // the grid must be 2D (rows, columns), otherwise the width and height below mean nothing
         if (grid.ndim() != 2) throw std::invalid_argument("grid must be 2D (rows, cols)");
 
@@ -17,7 +18,8 @@ PYBIND11_MODULE(_cpp_grid_tools, m) {      // creates the Python module from C++
 
         // an index outside the grid would read outside the vector, so return "no path" instead
         int num_cells = grid_width * grid_height;
-        if (start_idx < 0 || start_idx >= num_cells || goal_idx < 0 || goal_idx >= num_cells) return std::vector<int>{};
+        if (start_idx < 0 || start_idx >= num_cells || goal_idx < 0 || goal_idx >= num_cells) 
+            return { std::vector<int>{}, std::numeric_limits<double>::infinity() };
 
         A_Star planner;                              // the class has no state, so a fresh one per call is fine
         return planner.searchAStar(grid.data(), start_idx, goal_idx, grid_width, grid_height);   // converted to a Python list on return
