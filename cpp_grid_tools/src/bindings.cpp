@@ -45,4 +45,22 @@ PYBIND11_MODULE(_cpp_grid_tools, m) {      // creates the Python module from C++
         return senseRadius(true_grid.data(), belief_grid.mutable_data(), start_c, start_r, grid_width, grid_height, range);
     }, py::arg("true_grid"), py::arg("belief_grid").noconvert(), py::arg("start_r"), py::arg("start_c"), py::arg("range"));
 
+
+    // python function call: expectedGain()
+    m.def("expectedGain", [](py::array_t<int8_t, py::array::c_style> belief_grid, int start_r, int start_c, int range) {
+        if (belief_grid.ndim() != 2)
+            throw std::invalid_argument("grid must be 2D (rows, cols)");
+
+        int grid_height = static_cast<int>(belief_grid.shape(0));   // rows
+        int grid_width  = static_cast<int>(belief_grid.shape(1));   // columns
+
+        if (start_c < 0 || start_c >= grid_width || start_r < 0 || start_r >= grid_height)
+            throw std::invalid_argument("start_idx is outside the grid");
+        if (range < 0)
+            throw std::invalid_argument("range must be >= 0");
+
+        return predictRadius(belief_grid.data(), start_c, start_r, grid_width, grid_height, range);
+    }, py::arg("belief_grid"), py::arg("start_r"), py::arg("start_c"), py::arg("range"));
+
+
 }
