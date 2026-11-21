@@ -6,6 +6,8 @@ dependencies = [
     "numpy",
     "matplotlib",
     "cpp-grid-tools",
+    "gymnasium>=1.4.0",
+    "scipy>=1.18.1",
 ]
 
 [tool.uv.sources]

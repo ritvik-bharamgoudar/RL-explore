@@ -1,29 +1,31 @@
-#include "a_star_plan.hpp"
+#include "a_star.hpp"
 #include <vector>
 #include <cmath>
 #include <queue>
 #include <unordered_set>
 #include <array>
 #include <algorithm>
+#include <limits>
 
 
 
-double A_star_plan::calcHeuristic(int idx, int goal_idx, int grid_width) {
+double A_Star::calcHeuristic(int idx, int goal_idx, int grid_width) {
 // convert both indices back into (x,y) grid coordinate
 int x1 = idx % grid_width;
 int y1 = idx / grid_width;
 int x2 = goal_idx % grid_width;
 int y2 = goal_idx / grid_width;
 
-double dx = x1 - x2;
-double dy = y1 - y2;
+double dx = std::abs(x1 - x2);
+double dy = std::abs(y1 - y2);
 
-// euclidean distance - can move diagon alley
-return std::sqrt(dx * dx + dy * dy);
+// octile distance - straight = 1, diagnonal = sqrt(2)
+// better than euclidean as doesnt under estimate distance
+return (dx+dy) + (std::sqrt(2.0) - 2.0) * std::min(dx,dy);
 }
 
 // for a given cell, return valid neighbours to add to search
-std::vector<int> A_star_plan::getNeighbours(int idx, const std::vector<int8_t>& grid, int grid_width, int grid_height) {
+std::vector<int> A_Star::getNeighbours(int idx, const int8_t* grid, int grid_width, int grid_height) {
     std::vector<int> neighbors;
 
     // convert index to x (col), y(row)
@@ -38,24 +40,30 @@ std::vector<int> A_star_plan::getNeighbours(int idx, const std::vector<int8_t>& 
 
     // loop through each surrounding cell
     for (const auto& d : directions) {
-        int nx = x + d.first;
-        int ny = y + d.second;
+        int dx = d.first;
+        int dy = d.second;
+        int nx = x + dx;
+        int ny = y + dy;
 
         // check bounds
-        if (nx >= 0 && nx < grid_width && ny >= 0 && ny < grid_height) {
-            int n_idx = ny * grid_width + nx;
+        if (nx < 0 || nx >= grid_width || ny < 0 || ny >= grid_height) continue;
+        // check if free cell
+        if (grid[ny * grid_width + nx] != 0) continue; 
+        //invalid if move cuts across obstacle/unknown cells
+        if (dx != 0 && dy != 0)
+        {
+            // check adjacent to diagonal move
+            if (grid[y * grid_width + nx] != 0) continue;
+            if (grid[ny * grid_width + x] != 0) continue;
 
-            // nodes only on known free cells
-            if (grid[n_idx] == 0) {
-                neighbors.push_back(n_idx);
-            }
         }
+        neighbors.push_back(ny * grid_width + nx);
     }
     return neighbors;
 }
 
 // hashmap stores the previous cell of each step - trace back to start
-std::vector<int> A_star_plan::reconstructPath(int goal_idx, std::unordered_map<int,int>& came_from) {
+std::vector<int> A_Star::reconstructPath(int goal_idx, std::unordered_map<int,int>& came_from) {
     std::vector<int> path;
     int current = goal_idx;
     path.push_back(current);
@@ -71,7 +79,7 @@ std::vector<int> A_star_plan::reconstructPath(int goal_idx, std::unordered_map<i
 }
 
 // returns a path: list of grid cells from start to finish 
-std::vector<int> A_star_plan::searchAStar(const std::vector<int8_t>& grid, int start_idx, int goal_idx, int grid_width, int grid_height) {
+std::pair<std::vector<int>, double> A_Star::searchAStar(const int8_t* grid, int start_idx, int goal_idx, int grid_width, int grid_height) {
 
     // open_set: a min-heap of (f_score, index) pairs - compared on f_score so top gives min f_score
     std::priority_queue<std::pair<double,int>, std::vector<std::pair<double,int>>, std::greater<>> open_set;
@@ -99,7 +107,8 @@ std::vector<int> A_star_plan::searchAStar(const std::vector<int8_t>& grid, int s
         if (closed.count(current)) continue;
 
         // exit loop if current at goal and current would have lowest f score in heap
-        if (current == goal_idx) return reconstructPath(current, came_from);
+        if (current == goal_idx) 
+            return {reconstructPath(current, came_from), g_score[current]};
 
         // mark this cell as fully settled -- its g_score is now final
         closed.insert(current);
@@ -129,5 +138,5 @@ std::vector<int> A_star_plan::searchAStar(const std::vector<int8_t>& grid, int s
         }
     }
 
-    return {};
+    return { {}, std::numeric_limits<double>::infinity() };
 }

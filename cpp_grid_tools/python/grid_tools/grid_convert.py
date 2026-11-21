@@ -6,13 +6,13 @@ def worldToCell(x, y, resolution, origin):
     return i, j                                               
 
 
-def cellToIndex(i, j, grid_width):
-    return j * grid_width + i                                 # row-major flat index to match A* input
+def cellToIndex(row, col, grid_width):
+    return row * grid_width + col                           # row-major flat index to match A* input
 
 
 def indicesToCells(indices, grid_width):
     indices = np.asarray(indices)                             # the list of ints from C++ -> array
-    return np.column_stack((indices % grid_width, indices // grid_width))   # (N, 2): column, row for every node
+    return np.column_stack((indices // grid_width, indices % grid_width))   # (N, 2): column, row for every node
 
 
 def cellsToWorld(cells, resolution, origin):
