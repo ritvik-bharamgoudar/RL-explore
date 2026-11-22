@@ -11,7 +11,7 @@ from .action_masking import build_action_mask
 from .config import FREE, UNKNOWN, WALL, FrontierConfig
 from .frontier_potential import frontier_potential
 from .frontiers import Candidate, cluster_frontiers, find_frontier_cells, get_candidates, path_length
-from .observations import RobotState, encode_observation, observation_size
+from .observations import RobotState, encode_observation, known_fraction, observation_size
 
 __all__ = [
     "Candidate",
@@ -26,6 +26,7 @@ __all__ = [
     "find_frontier_cells",
     "frontier_potential",
     "get_candidates",
+    "known_fraction",
     "observation_size",
     "path_length",
 ]

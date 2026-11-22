@@ -29,11 +29,16 @@ class FrontierConfig:
     # choice is the map diagonal for distances and the sensor disc area for gains.
     distance_scale: float = 150.0
     gain_scale: float = 314.0  # ~ pi * sensor_range**2
+    cluster_size_scale: float = 50.0  # cluster size feature = min(cluster_size / this, 1)
 
     # Frontier potential: utility = gain_norm - potential_lambda * distance_norm.
     potential_lambda: float = 1.0
 
     # Feature layout. F must match the length of observations._candidate_features(),
     # and G the length of observations._global_features().
-    F: int = 5
-    G: int = 3
+    F: int = 8
+    G: int = 2  # 3 once budget_used is re-enabled in observations._global_features
+
+    # Neighbourhoods: True = 3x3 block (diagonals included), False = cross (up, down, left, right).
+    detect_by_block: bool = True  # find_frontier_cells: which cells count as touching unknown space
+    cluster_by_block: bool = True  # cluster_frontiers: which frontier cells count as connected
