@@ -1,6 +1,6 @@
 import numpy as np   
 from .grid_convert import cellToIndex, indicesToCells                                   
-from ._cpp_grid_tools import searchAStar    # compiled A*: grid, start index, goal index -> list of flat indices
+from cpp_grid_tools import searchAStar #changed from ._cpp_grid_tools   # compiled A*: grid, start index, goal index -> list of flat indices
 
 
 def planPath(grid, start, goal):
