@@ -10,6 +10,10 @@ from gymnasium import spaces
 from .map_generator import FREE, UNKNOWN, generate_indoor_map
 from rewards import RewardConfig, compute_reward
 from cpp_grid_tools.python.grid_tools.a_star import pathPlanner #Added this
+from frontiers.observations import encode_observation #Added this
+from frontiers.frontiers import get_candidates
+from frontiers.action_masking import build_action_mask
+from frontiers.frontier_potential import frontier_potential
 
 # y goes downward, x goes to the right
 MOVES = { #Change to frontier selection
@@ -37,7 +41,9 @@ class IndoorEnv(gym.Env):
         render_mode: str | None = None,
         map_kwargs: dict | None = None,
         reward_cfg: RewardConfig | None = None, #lade till
-        #Lägg till candidate frontiers som attribut
+        frontier_cfg: dict | None = None, #Added
+        K: int = 20, #Added
+        sensor_range: int = 5, #Added
     ):
         """
         Args:
@@ -58,20 +64,35 @@ class IndoorEnv(gym.Env):
         self.max_steps = max_steps
         self.render_mode = render_mode
         self.map_kwargs = dict(map_kwargs or {})
-        self.reward_cfg = RewardConfig #Lade till
+        self.reward_cfg = reward_cfg #Lade till
+        self.frontier_cfg = frontier_cfg if frontier_cfg is not None else {}
+        self.K = K
+        self.sensor_range = sensor_range
+    
 
         height, width = self.size
-        self.observation_space = spaces.Dict(
-            {
-                "grid": spaces.Box(low=-1, high=1, shape=self.size, dtype=np.int8),
-                "agent": spaces.Box(
-                    low=np.array([0, 0]),
-                    high=np.array([width - 1, height - 1]),
-                    dtype=np.int64,
-                ),  # (x, y) = (col, row) #Shouldn't it be (row, col)?
-            }
+        # self.observation_space = spaces.Dict(
+        #     {
+        #         "grid": spaces.Box(low=-1, high=1, shape=self.size, dtype=np.int8),
+        #         "agent": spaces.Box(
+        #             low=np.array([0, 0]),
+        #             high=np.array([width - 1, height - 1]),
+        #             dtype=np.int64,
+        #         ),  # (x, y) = (col, row) #Shouldn't it be (row, col)?
+        #     }
+        # )
+
+        self.F = 2  # Number of features per frontier
+        self.G = 3  # Number of global features
+
+        self.observation_space = spaces.Box(
+            low=-np.inf,
+            high=np.inf,
+            shape=(self.K * self.F + self.G,),
+            dtype=np.float32
         )
-        self.action_space = spaces.Discrete(len(MOVES))
+        #self.action_space = spaces.Discrete(len(MOVES)) 
+        self.action_space = spaces.Discrete(self.K) #Added this, should be frontier selection
 
         self.grid: np.ndarray | None = None
         self.discovered_map = np.full(self.size, UNKNOWN, dtype=np.int8) #Changed self.shape to self.size
@@ -79,6 +100,18 @@ class IndoorEnv(gym.Env):
         self.steps = 0
         self._fig = None
         self._img = None
+        ###
+        self.candidates = [] #Lade till
+        self.coverage = 0.0
+        self.distance_traveled = 0.0 #ratios so it can be used on larger maps. used as a feature
+        self.step_distance = 0.0
+        self.new_cells_discovered = 0
+        self.revisit_distance = 0.0
+        self.frontier_potential = 0.0
+        self.map_seed = None
+
+        self.visited_cells = set()
+        ###
 
     def reset(self, *, seed: int | None = None, options: dict | None = None):
         super().reset(seed=seed)
@@ -119,58 +152,123 @@ class IndoorEnv(gym.Env):
 
         #Reset episode counter
         self.steps = 0
+        self.coverage = 0.0
+        self.distance_traveled = 0.0
+        self.step_distance = 0.0
+        self.new_cells_discovered = 0
+        self.revisit_distance = 0.0
+        self.frontier_potential = 0.0
+        self.visited_cells = {self.agent}
 
+        #self._update_sensor() instead of code below
+        
         #Reveal starting cell (should later include sensor range too and list candidate frontiers to get first action)
         self.discovered_map[self.agent[1], self.agent[0]] = self.grid[
             self.agent[1], self.agent[0]
         ]
 
+        self._update_candidates()
+
+        #self._update_metrics
+
         if self.render_mode == "human":
             self.render()
         return self._get_obs(), self._get_info()
 
+
     def step(self, action):
+
         if self.grid is None:
             raise RuntimeError("call reset() before step()")
 
+        # 1. Validate action
+        action = int(action)
 
-        #Get information before taking the action
-        prev_info=self._get_info()
+        if not self.action_space.contains(action):
+            raise ValueError("Action outside action space")
 
-        #Action should be frontier selection
-        #Add A* to navigate to frontier
-        #Mark cells as discovered along the path
-        x, y = (
-            self.agent[0] + MOVES[ACTIONS[int(action)]][0],
-            self.agent[1] + MOVES[ACTIONS[int(action)]][1],
+        if not self.action_masks()[action]:
+            raise ValueError("Invalid frontier action")
+
+        # 2. Save information before action
+        prev_info = self._get_info()
+
+        known_before = np.count_nonzero(
+            self.discovered_map != UNKNOWN
         )
 
-        target = None #Frontier selection based on action input
+        self.step_distance = 0.0
+
+        # 3. Select frontier
+        target = self.candidates[action].target_rc
+
+        # 4. Calculate path
         path = pathPlanner(
-        self.discovered_map,
-        self.agent,
-        target
+            self.discovered_map,
+            self.agent,
+            target
         )
 
+        # Handle path planning failure here
 
-        height, width = self.size
-        moved = bool(0 <= x < width and 0 <= y < height and self.grid[y, x] == FREE)
-        if moved:
-            self.agent = (x, y)
+        # 5. Navigate along path
+        for position in path[1:]:
+
+            # Validate movement and collision rules here
+
+            distance = np.linalg.norm(
+                np.array(position) - np.array(self.agent)
+            )
+
+            self.step_distance += distance
+            self.distance_traveled += distance
+
+            if tuple(position) in self.visited_cells:
+                self.revisit_distance += distance
+
+            self.agent = tuple(position)
+            self.visited_cells.add(self.agent)
+
+            self._update_sensor()
+
+        # 6. Calculate newly discovered cells
+        known_after = np.count_nonzero(
+            self.discovered_map != UNKNOWN
+        )
+
+        self.new_cells_discovered = known_after - known_before
         self.steps += 1
-        self.discovered_map[self.agent[1], self.agent[0]] = self.grid[ #Add sensor range
-            self.agent[1], self.agent[0]
-        ]
-        
-        reward = compute_reward(prev_info,next_info, self.reward_cfg) #self._compute_reward(moved)
-        terminated = False
-        truncated = self.steps >= self.max_steps #Add coverage condition
 
+        # 7. Generate new frontier candidates
+        self._update_candidates()
+
+        # 8. Update coverage and frontier potential
+        self._update_metrics()
+
+        # 9. Construct next observation
+        obs = self._get_obs()
+
+        # 10. Check episode termination
+        success = self.coverage >= 0.95
+        no_candidates = not self.action_masks().any()
+
+        terminated = success or no_candidates
+        truncated = self.steps >= self.max_steps
+
+        # 11. Calculate reward
+        next_info = self._get_info()
+
+        reward = compute_reward(
+            prev_info,
+            next_info,
+            self.reward_cfg
+        )
+
+        # 12. Render
         if self.render_mode == "human":
             self.render()
-        info = self._get_info()
-        info["moved"] = moved
-        return self._get_obs(), reward, terminated, truncated, info
+
+        return obs, reward, terminated, truncated, next_info
 
     def render(self):
         if self.grid is None:
@@ -199,11 +297,25 @@ class IndoorEnv(gym.Env):
             plt.close(self._fig)
             self._fig = None
 
-    def _get_obs(self) -> dict: #Add more observations and change output format to numpy array
-        return {"grid": self.discovered_map.copy(), "agent": self.agent}
+    # def _get_obs(self) -> dict: #Add more observations and change output format to numpy array
+    #     candidates=self._update_candidates()
+    #     return {"grid": self.discovered_map.copy(), "agent": self.agent, "candidates": candidates}
 
-    def _get_info(self) -> dict: #Add more information
-        return {"steps": self.steps}
+    # def _get_info(self) -> dict: #Add more information
+    #     return {"steps": self.steps}
+
+    def _get_info(self) -> dict:
+        return {
+            "steps": self.steps,
+            "coverage": self.coverage,
+            "distance_traveled": self.distance_traveled,
+            "step_distance": self.step_distance,
+            "new_cells_discovered": self.new_cells_discovered,
+            "revisit_distance": self.revisit_distance,
+            "frontier_potential": self.frontier_potential,
+            "map_seed": self.map_seed,
+            "success": self.coverage >= 0.95
+        }
 
     # def _compute_reward(self, moved: bool) -> float:  # TODO
     #     return 0.0
@@ -224,4 +336,40 @@ class IndoorEnv(gym.Env):
         self.candidates,
         self.K
         )   
+
+    def _get_obs(self) -> np.ndarray:
+        return encode_observation(
+            self.candidates,
+            self.agent,
+            self.frontier_cfg
+        )
+
+    def _update_candidates(self):
+        self.candidates = get_candidates(
+            self.discovered_map,
+            self.agent,
+            self.frontier_cfg
+        )
+
+
+    from frontiers.frontier_potential import frontier_potential
+
+    def _update_metrics(self):
+
+        total_free = np.count_nonzero(self.grid == FREE)
+
+        discovered_free = np.count_nonzero(
+            self.discovered_map == FREE
+        )
+
+        self.coverage = (
+            discovered_free / total_free
+            if total_free > 0 else 0.0
+        )
+
+        self.frontier_potential = frontier_potential(
+            self.discovered_map,
+            self.agent,
+            self.frontier_cfg
+        )
         
