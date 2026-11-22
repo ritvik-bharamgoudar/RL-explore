@@ -12,3 +12,12 @@ dependencies = [
 
 [tool.uv.sources]
 cpp-grid-tools = { path = "cpp_grid_tools", editable = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]   # keeps pytest away from the plotting scripts test_main.py / test_sense.py
+pythonpath = ["."]
