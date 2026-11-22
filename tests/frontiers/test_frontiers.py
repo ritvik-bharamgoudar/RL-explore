@@ -49,4 +49,6 @@ def test_candidates_are_reachable(sensed_generated_map, config):
 
     grid, robot = sensed_generated_map
     for cand in get_candidates(grid, robot, config):
-        assert len(planPath(grid, robot, cand.target_rc)) > 0
+        cells, cost = planPath(grid, robot, cand.target_rc)
+        assert len(cells) > 0 and math.isfinite(cost)
+        assert cand.path_distance == pytest.approx(cost)  # distance feature matches A*

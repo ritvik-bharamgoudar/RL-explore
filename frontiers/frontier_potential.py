@@ -26,6 +26,7 @@ def frontier_potential(
     if not candidates:
         return 0.0
 
+    # candidate score = scaled gain - lamda * scaled distance
     candidate_value = [c.estimated_gain/config.gain_scale - config.potential_lambda * c.path_distance / config.distance_scale for c in candidates]
 
     return max(candidate_value)
