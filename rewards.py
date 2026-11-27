@@ -7,6 +7,8 @@ class RewardConfig:
     reward_type: str = "area"
     alpha: float = 1.0
     beta: float = 0.1
+    eta: float = 1.0
+    gamma: float = 0.99
 
 
 def compute_reward(prev_info, next_info, reward_cfg):
@@ -42,13 +44,19 @@ def compute_reward(prev_info, next_info, reward_cfg):
             - reward_cfg.beta * distance
         )
 
-    elif reward_cfg.reward_type == "potential": #Potential based reward
+    elif reward_cfg.reward_type == "potential":
+
         phi_before = prev_info["frontier_potential"]
         phi_after = next_info["frontier_potential"]
 
+        if next_info.get("terminated", False):
+            phi_after = 0.0
+
         reward = (
             reward_cfg.alpha * new_cells
-            + phi_after - phi_before
+            + reward_cfg.eta * (
+                reward_cfg.gamma * phi_after - phi_before
+            )
         )
 
     else:

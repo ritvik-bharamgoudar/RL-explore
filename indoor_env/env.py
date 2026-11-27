@@ -9,11 +9,15 @@ from gymnasium import spaces
 
 from .map_generator import FREE, UNKNOWN, generate_indoor_map
 from rewards import RewardConfig, compute_reward
-from cpp_grid_tools.python.grid_tools.a_star import pathPlanner #Added this
-from frontiers.observations import encode_observation #Added this
+from cpp_grid_tools.python.grid_tools.a_star import planPath #Added this
+from frontiers.observations import (
+    RobotState,
+    encode_observation
+) #Added this
 from frontiers.frontiers import get_candidates
 from frontiers.action_masking import build_action_mask
 from frontiers.frontier_potential import frontier_potential
+from frontiers.config import FrontierConfig
 
 # y goes downward, x goes to the right
 MOVES = { #Change to frontier selection
@@ -41,9 +45,9 @@ class IndoorEnv(gym.Env):
         render_mode: str | None = None,
         map_kwargs: dict | None = None,
         reward_cfg: RewardConfig | None = None, #lade till
-        frontier_cfg: dict | None = None, #Added
         K: int = 20, #Added
         sensor_range: int = 5, #Added
+        frontier_cfg: FrontierConfig | None = None,
     ):
         """
         Args:
@@ -65,10 +69,17 @@ class IndoorEnv(gym.Env):
         self.render_mode = render_mode
         self.map_kwargs = dict(map_kwargs or {})
         self.reward_cfg = reward_cfg #Lade till
-        self.frontier_cfg = frontier_cfg if frontier_cfg is not None else {}
-        self.K = K
-        self.sensor_range = sensor_range
-    
+        self.frontier_cfg = (
+        frontier_cfg if frontier_cfg is not None
+        else FrontierConfig()
+        )
+
+        self.K = self.frontier_cfg.K
+        self.sensor_range = self.frontier_cfg.sensor_range
+        # self.frontier_cfg = frontier_cfg if frontier_cfg is not None else {}
+        # self.K = K
+        # self.sensor_range = sensor_range
+
 
         height, width = self.size
         # self.observation_space = spaces.Dict(
@@ -82,8 +93,11 @@ class IndoorEnv(gym.Env):
         #     }
         # )
 
-        self.F = 2  # Number of features per frontier
-        self.G = 3  # Number of global features
+        self.F = self.frontier_cfg.F  # Number of features per frontier
+        self.G = self.frontier_cfg.G  # Number of global features
+
+
+
 
         self.observation_space = spaces.Box(
             low=-np.inf,
@@ -91,7 +105,7 @@ class IndoorEnv(gym.Env):
             shape=(self.K * self.F + self.G,),
             dtype=np.float32
         )
-        #self.action_space = spaces.Discrete(len(MOVES)) 
+        #self.action_space = spaces.Discrete(len(MOVES))
         self.action_space = spaces.Discrete(self.K) #Added this, should be frontier selection
 
         self.grid: np.ndarray | None = None
@@ -148,7 +162,7 @@ class IndoorEnv(gym.Env):
             self.agent = (agent_x, agent_y)
         else:
             row, col = free[self.np_random.integers(len(free))]
-            self.agent = (col, row)
+            self.agent = (row, col) #Changed from (col, row)
 
         #Reset episode counter
         self.steps = 0
@@ -160,8 +174,8 @@ class IndoorEnv(gym.Env):
         self.frontier_potential = 0.0
         self.visited_cells = {self.agent}
 
-        #self._update_sensor() instead of code below
-        
+       # self._update_sensor() #instead of code below
+
         #Reveal starting cell (should later include sensor range too and list candidate frontiers to get first action)
         self.discovered_map[self.agent[1], self.agent[0]] = self.grid[
             self.agent[1], self.agent[0]
@@ -173,6 +187,8 @@ class IndoorEnv(gym.Env):
 
         if self.render_mode == "human":
             self.render()
+
+        #return initial observation
         return self._get_obs(), self._get_info()
 
 
@@ -203,13 +219,15 @@ class IndoorEnv(gym.Env):
         target = self.candidates[action].target_rc
 
         # 4. Calculate path
-        path = pathPlanner(
+        path, cost = planPath(
             self.discovered_map,
             self.agent,
             target
         )
 
         # Handle path planning failure here
+        if len(path) == 0:
+            raise RuntimeError("No path found to selected frontier")
 
         # 5. Navigate along path
         for position in path[1:]:
@@ -335,12 +353,19 @@ class IndoorEnv(gym.Env):
         return build_action_mask( #Något i denna stil
         self.candidates,
         self.K
-        )   
+        )
 
     def _get_obs(self) -> np.ndarray:
+
+        robot_state = RobotState(
+            position=self.agent,
+            map_shape=self.grid.shape,
+            coverage=self.coverage
+        )
+
         return encode_observation(
             self.candidates,
-            self.agent,
+            robot_state,
             self.frontier_cfg
         )
 
@@ -372,4 +397,3 @@ class IndoorEnv(gym.Env):
             self.agent,
             self.frontier_cfg
         )
-        

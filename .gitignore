@@ -10,3 +10,24 @@ dist/
 .vscode/
 /test_outputs
 
+# Python
+__pycache__/
+*.py[cod]
+
+# Training logs
+logs/
+*_output.txt
+checkpoint_evaluation_log.txt
+
+# Models – exclude original training runs
+models/
+
+# Allow selected models only
+!models/
+models/*
+!models/selected/
+
+# Local evaluation details
+evaluation/**/episodes.csv
+evaluation/**/coverage_curve.csv
+

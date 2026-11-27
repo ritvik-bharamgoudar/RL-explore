@@ -9,8 +9,17 @@ from stable_baselines3.common.monitor import Monitor
 
 from training_config import TrainingConfig
 
+def train(
+    env_factory,
+    reward_cfg,
+    seed=42,
+    timesteps=None,
+    training_cfg=None,
+    run_name=None,
+):
 
-def train(env_factory, reward_cfg, seed=42, timesteps=None):
+
+#def train(env_factory, reward_cfg, seed=42, timesteps=None):
     """
     Train one Maskable PPO model for one reward variant.
 
@@ -18,13 +27,30 @@ def train(env_factory, reward_cfg, seed=42, timesteps=None):
     environment with a native action_masks() method.
     """
 
-    cfg = TrainingConfig()
+    #cfg = TrainingConfig()
+    cfg=training_cfg if training_cfg is not None else TrainingConfig()
 
     if timesteps is None:
         timesteps = cfg.total_timesteps
 
     # Separate output for each reward variant and seed
-    run_name = f"{reward_cfg.reward_type}_seed{seed}"
+    #run_name = f"{reward_cfg.reward_type}_seed{seed}"
+#     run_name = (
+#     f"{reward_cfg.reward_type}"
+#     f"_a{reward_cfg.alpha}"
+#     f"_b{reward_cfg.beta}"
+#     f"_eta{reward_cfg.eta}"
+#     f"_seed{seed}"
+# )
+
+    if run_name is None:
+        run_name = (
+            f"{reward_cfg.reward_type}"
+            f"_a{reward_cfg.alpha}"
+            f"_b{reward_cfg.beta}"
+            f"_eta{reward_cfg.eta}"
+            f"_seed{seed}"
+        )
 
     model_dir = Path(cfg.model_dir) / run_name
     log_dir = Path(cfg.log_dir) / run_name

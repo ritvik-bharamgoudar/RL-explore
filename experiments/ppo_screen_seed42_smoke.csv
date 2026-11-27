@@ -1,0 +1,2 @@
+run_name,reward_id,ppo_id,learning_rate,n_steps,timesteps_requested,seed,model_path,status
+ppo_D3_H1_seed42_SMOKE,D3,H1,0.0001,512,512,42,models\ppo_D3_H1_seed42_SMOKE\final_model.zip,trained

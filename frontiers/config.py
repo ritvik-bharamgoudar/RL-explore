@@ -36,7 +36,7 @@ class FrontierConfig:
 
     # Feature layout. F must match the length of observations._candidate_features(),
     # and G the length of observations._global_features().
-    F: int = 8
+    F: int = 7 #Previously 8, but I removed utility
     G: int = 2  # 3 once budget_used is re-enabled in observations._global_features
 
     # Neighbourhoods: True = 3x3 block (diagonals included), False = cross (up, down, left, right).
