@@ -1,0 +1,16 @@
+run_name,reward_id,reward_type,alpha,beta,eta,gamma,ppo_id,learning_rate,n_steps,timesteps_requested,seed,model_path,status
+final_area_H2_seed42,area,area,0.02,0.0,1.0,0.99,H2,0.0003,512,102400,42,models\final_area_H2_seed42\final_model.zip,completed
+final_area_H2_seed123,area,area,0.02,0.0,1.0,0.99,H2,0.0003,512,102400,123,models\final_area_H2_seed123\final_model.zip,completed
+final_area_H2_seed456,area,area,0.02,0.0,1.0,0.99,H2,0.0003,512,102400,456,models\final_area_H2_seed456\final_model.zip,completed
+final_area_H2_seed789,area,area,0.02,0.0,1.0,0.99,H2,0.0003,512,102400,789,models\final_area_H2_seed789\final_model.zip,completed
+final_area_H2_seed2026,area,area,0.02,0.0,1.0,0.99,H2,0.0003,512,102400,2026,models\final_area_H2_seed2026\final_model.zip,completed
+final_area_distance_H2_seed42,area_distance,area_distance,0.02,0.03,1.0,0.99,H2,0.0003,512,102400,42,models\final_area_distance_H2_seed42\final_model.zip,completed
+final_area_distance_H2_seed123,area_distance,area_distance,0.02,0.03,1.0,0.99,H2,0.0003,512,102400,123,models\final_area_distance_H2_seed123\final_model.zip,completed
+final_area_distance_H2_seed456,area_distance,area_distance,0.02,0.03,1.0,0.99,H2,0.0003,512,102400,456,models\final_area_distance_H2_seed456\final_model.zip,completed
+final_area_distance_H2_seed789,area_distance,area_distance,0.02,0.03,1.0,0.99,H2,0.0003,512,102400,789,models\final_area_distance_H2_seed789\final_model.zip,completed
+final_area_distance_H2_seed2026,area_distance,area_distance,0.02,0.03,1.0,0.99,H2,0.0003,512,102400,2026,models\final_area_distance_H2_seed2026\final_model.zip,completed
+final_potential_H2_seed42,potential,potential,0.02,0.0,2.0,0.99,H2,0.0003,512,102400,42,models\final_potential_H2_seed42\final_model.zip,completed
+final_potential_H2_seed123,potential,potential,0.02,0.0,2.0,0.99,H2,0.0003,512,102400,123,models\final_potential_H2_seed123\final_model.zip,completed
+final_potential_H2_seed456,potential,potential,0.02,0.0,2.0,0.99,H2,0.0003,512,102400,456,models\final_potential_H2_seed456\final_model.zip,completed
+final_potential_H2_seed789,potential,potential,0.02,0.0,2.0,0.99,H2,0.0003,512,102400,789,models\final_potential_H2_seed789\final_model.zip,completed
+final_potential_H2_seed2026,potential,potential,0.02,0.0,2.0,0.99,H2,0.0003,512,102400,2026,models\final_potential_H2_seed2026\final_model.zip,completed

@@ -1,0 +1,2 @@
+run_name,reward_id,reward_type,alpha,beta,eta,gamma,ppo_id,learning_rate,n_steps,timesteps_requested,seed,model_path,status
+refine_D_b0.01_H2_seed42_SMOKE,D_b0.01,area_distance,0.02,0.01,1.0,0.99,H2,0.0003,512,512,42,models\refine_D_b0.01_H2_seed42_SMOKE\final_model.zip,trained
