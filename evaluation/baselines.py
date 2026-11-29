@@ -20,11 +20,11 @@ class Baseline:
             )
 
         scores = self._score(candidates, valid_candidates)
-        best = int(np.argmin(scores))
+        best = int(np.argmax(scores))  # first maximum, so ties go to the lowest slot
         return int(valid_candidates[best])
 
     def _score(self, candidates, valid_candidates):
-        """Returns the scores of the candidates"""
+        """Returns the scores of the candidates. Higher is better."""
         pass
 
 
@@ -33,7 +33,7 @@ class ClosestFrontierBaseline(Baseline):
     """Nearest reachable frontier: argmin(path_distance)"""
 
     def _score(self, candidates, valid_candidates):
-        return [float(candidates[i].path_distance) for i in valid_candidates]
+        return [-float(candidates[i].path_distance) for i in valid_candidates]
 
 
 @dataclass
