@@ -8,6 +8,8 @@ dependencies = [
     "cpp-grid-tools",
     "gymnasium>=1.4.0",
     "scipy>=1.18.1",
+    "sb3-contrib>=2.9.2",
+    "pandas>=3.1.1",
 ]
 
 [tool.uv.sources]
