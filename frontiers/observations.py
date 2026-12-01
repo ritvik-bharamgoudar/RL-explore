@@ -63,8 +63,20 @@ def _candidate_features(candidate: Candidate, robot_state: RobotState, config: F
     d_col = candidate.target_rc[1] - robot_state.position[1]
     straight_line = math.hypot(d_row, d_col)
 
-    distance_norm = candidate.path_distance / config.distance_scale
+    #distance_norm = candidate.path_distance / config.distance_scale
+
+    # Path distance relative to sensor range instead of fixed value
+    distance_norm = math.log1p(
+        candidate.path_distance / config.sensor_range
+    )
+
     gain_norm = candidate.estimated_gain / config.gain_scale
+
+    #Cluster size not capped at 1 anymore
+    cluster_norm=cluster_norm = math.log1p(
+        candidate.cluster_size
+    ) / math.log1p(config.cluster_size_scale)
+    #cluster_norm=min(candidate.cluster_size / config.cluster_size_scale, 1.0)
 
     # Unit vector towards the target, so it means the same on any map size; (0, 0) if the robot is on it.
     if straight_line > 0:
@@ -75,15 +87,18 @@ def _candidate_features(candidate: Candidate, robot_state: RobotState, config: F
     # 1 = straight route, near 0 = long way round walls. A* never beats the straight line, so <= 1.
     detour = straight_line / candidate.path_distance if candidate.path_distance > 0 else 1.0
 
+    #Removed utility from candidate_features since distance_norm and gain_norm are already provided.
+    #This makes the reward comparison more fair
+
+    #gain_norm - config.potential_lambda * distance_norm,  # utility, same score as frontier_potential
     return [
         1.0,  # slot is real
         distance_norm,
         gain_norm,
-        min(candidate.cluster_size / config.cluster_size_scale, 1.0),
+        cluster_norm,
         direction[0],
         direction[1],
         detour,
-        gain_norm - config.potential_lambda * distance_norm,  # utility, same score as frontier_potential
     ]
 
 

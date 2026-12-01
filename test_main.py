@@ -1,5 +1,5 @@
 import numpy as np
-from grid_tools.a_star import planPath
+from cpp_grid_tools.python.grid_tools.a_star import planPath
 import matplotlib.pyplot as plt
 
 from indoor_env import generate_indoor_map, FREE
